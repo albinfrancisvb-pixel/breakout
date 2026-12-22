@@ -243,3 +243,11 @@ body.touch #music-hint { right: calc(14px + var(--r)); top: 10px; font-size: 12p
 #title.paused-sub #t-tip { display: none; }
 @media (orientation: portrait) { body.touch #rotate { display: flex; position: fixed; inset: 0; z-index: 99; background: #07080f; flex-direction: column; align-items: center; justify-content: center; gap: 18px; font-size: 20px; } body.touch #rotate span { font-size: 80px; color: #ffcc33; } }
 @media (min-height: 600px) { body.touch .tb { transform: scale(1.2); transform-origin: right bottom; } body.touch #mission { font-size: 14px; max-width: 280px; } body.touch #subtitle { font-size: 17px; } }
+
+/* players on the title screen */
+.who-row { display: flex; align-items: stretch; width: 400px; max-width: 100%; } .who-row button:first-child { flex: 1; text-transform: none; } .who-row .me { border-left-color: #ffcc33; }
+.menu-list .who-x { width: 46px; padding: 0; text-align: center; font-size: 15px; color: #9ab; } .menu-list .who-x:hover { padding: 0; background: #a22; color: #fff; }
+#btn-who { text-transform: none; color: #ffcc33; } #btn-who:hover, #btn-who.sel { color: #111; }
+#name-in { width: 340px; max-width: 100%; font: inherit; font-size: 20px; font-weight: 700; padding: 10px 14px; border-radius: 6px; border: 2px solid #ffcc33; background: #000c; color: #fff; outline: none; } .who-note { font-size: 13px; color: #9ab; margin: 8px 0 10px; }
+body.touch #name-in { -webkit-user-select: text; user-select: text; width: 270px; padding: 7px 12px; font-size: 17px; } body.touch .who-row { width: 330px; } body.touch .menu-list .who-x { width: 46px; } body.touch .menu-list .ask { font-size: 15px; margin: 0 0 6px; } body.touch .who-note { font-size: 11px; margin: 4px 0; }
+body.touch #menu-main { display: grid; grid-template-columns: auto auto; justify-content: start; } body.touch #menu-main button { width: 205px; } body.touch #menu-main.hidden { display: none; }

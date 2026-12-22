@@ -98,7 +98,7 @@ window.TOUCH = (function () {
       const m = Math.min(1, Math.hypot(dx, dy) / R), a = Math.atan2(dy, dx); knob.style.transform = `translate(${Math.cos(a) * m * R}px, ${Math.sin(a) * m * R}px)`; P.m = m; P.on = m > 0.18; P.x = P.on ? Math.cos(a) * m : 0; P.y = P.on ? -Math.sin(a) * m : 0; };
     const end = e => { if (e && e.pointerId !== id) return; id = null; P.on = false; P.x = P.y = P.m = 0; knob.style.transform = ''; base.classList.remove('live'); base.style.left = base.style.top = ''; };
     T.letGo = () => { end(); for (const k of [...held]) up(k); for (const k in els) els[k].el.classList.remove('dn'); };
-    Z.addEventListener('pointerdown', e => { e.preventDefault(); more.classList.add('hidden'); if (id != null) return; id = e.pointerId; try { Z.setPointerCapture(id); } catch (x) { /* gone */ } cx = e.clientX; cy = e.clientY; base.classList.add('live'); base.style.left = cx + 'px'; base.style.top = cy + 'px'; move(e); });
+    Z.addEventListener('pointerdown', e => { e.preventDefault(); if (id != null) return; id = e.pointerId; try { Z.setPointerCapture(id); } catch (x) { /* gone */ } cx = e.clientX; cy = e.clientY; base.classList.add('live'); base.style.left = cx + 'px'; base.style.top = cy + 'px'; move(e); });
     Z.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); });
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) Z.addEventListener(n, end);
     // the pictures at the top: tap to play as him (again: side job), hold to call him to you
@@ -118,7 +118,7 @@ window.TOUCH = (function () {
     cv.addEventListener('touchmove', e => { e.preventDefault(); if (e.targetTouches.length !== 2) return; const d = dist(e); if (Math.abs(d - pd) > 22) { cv.dispatchEvent(new WheelEvent('wheel', { deltaY: d > pd ? -1 : 1, cancelable: true })); pd = d; } }, { passive: false });
     // no page zoom, no text menu, no scrolling except in lists
     for (const n of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(n, e => e.preventDefault());
-    document.addEventListener('touchmove', e => { if (!e.target.closest || !e.target.closest('#menu-ui, .menu-panel, .menu-side, .pause-card, #t-menu, input')) e.preventDefault(); }, { passive: false });
+    document.addEventListener('touchmove', e => { if (!e.target.closest || !e.target.closest('#menu-ui, .menu-panel, .menu-side, #name-in, .pause-card, #t-menu, input')) e.preventDefault(); }, { passive: false });
     // full screen, sideways (Android; an iPhone does it from the home screen icon)
     for (const b of ['btn-new', 'btn-new-yes', 'btn-continue', 'btn-free', 'btn-resume']) $(b).addEventListener('click', full);
     if (ios && !navigator.standalone && !/[?&]touch/.test(q)) { const p = document.createElement('p'); p.id = 't-tip'; p.textContent = 'Full screen: tap Share, then Add to Home Screen'; $('title').appendChild(p); }
@@ -126,7 +126,17 @@ window.TOUCH = (function () {
     const G = () => window.__game, pause = () => { T.letGo(); const g = G(); if (g && g.touchInfo) { const i = g.touchInfo(); if (i.started && !i.paused && !i.menu) g.setPaused(true); } };
     document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (ac) ac.suspend(); if (window.Music && Music.hush) Music.hush(); } else if (ac) ac.resume().catch(() => {}); });
     const mq = matchMedia('(orientation: portrait)'), flip = () => { if (mq.matches) pause(); }; if (mq.addEventListener) mq.addEventListener('change', flip);
-    setInterval(refresh, 100);
+    fingers(); setInterval(refresh, 100);
+  }
+  /* A phone sends no "click" for a second finger, so with a thumb on the joystick no button would work.
+     Every tap on a button is therefore made here, from the finger itself, and the phone's own click right after it is dropped. */
+  function fingers() {
+    const ON = '#t-more, #t-pause, #t-menu button, #minimap, #bigmap div, #prompt, #cinebars span, #title button, #pause button, #menu-ui button', at = new Map(); let last = -9999;
+    const hit = e => e.target.closest && e.target.closest(ON);
+    addEventListener('pointerdown', e => { const el = e.pointerType === 'touch' && hit(e); if (el) at.set(e.pointerId, { el, x: e.clientX, y: e.clientY }); }, true);
+    addEventListener('pointercancel', e => at.delete(e.pointerId), true); /* the finger scrolled a list */
+    addEventListener('pointerup', e => { const a = at.get(e.pointerId); at.delete(e.pointerId); if (!a || Math.hypot(e.clientX - a.x, e.clientY - a.y) > 14 || !a.el.isConnected) return; last = performance.now(); a.el.click(); });
+    for (const n of ['mousedown', 'mouseup', 'click']) addEventListener(n, e => { if (e.isTrusted && performance.now() - last < 500) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   }
   function full() { const d = document.documentElement; if (document.fullscreenElement || !d.requestFullscreen) return; try { const p = d.requestFullscreen({ navigationUI: 'hide' }); if (p) p.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {}); } catch (e) { /* not allowed */ } }
   let exSig = '';

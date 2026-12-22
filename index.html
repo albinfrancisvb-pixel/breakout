@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 <div id="game"></div>
@@ -94,6 +94,26 @@
       <button data-panel="menu-controls">Controls</button>
       <button data-panel="menu-settings">Settings</button>
       <button data-panel="menu-credits">Credits</button>
+      <button id="btn-who">Player 1<small>Change player: everyone has their own save</small></button>
+    </div>
+    <div id="menu-who" class="menu-list hidden">
+      <p class="ask">Who is playing?</p>
+      <div id="who-list"></div>
+      <button id="btn-who-new">+ New player</button>
+      <button id="btn-who-name">Change my name</button>
+      <button class="back">Back</button>
+    </div>
+    <div id="menu-name" class="menu-list hidden">
+      <p class="ask" id="name-title">What is your name?</p>
+      <input id="name-in" type="text" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Name or nickname">
+      <p class="who-note">Your progress is saved under this name, on this device only.</p>
+      <button id="name-ok">OK</button>
+      <button id="name-no">Back</button>
+    </div>
+    <div id="menu-del" class="menu-list hidden">
+      <p class="ask" id="del-ask"></p>
+      <button id="btn-del-yes">Yes, remove</button>
+      <button id="btn-del-no">No, go back</button>
     </div>
     <div id="menu-confirm" class="menu-list hidden">
       <p class="ask">Start a new game? Your saved progress will be lost.</p>
@@ -172,9 +192,9 @@
 
 <script src="lib/three.min.js"></script>
 <script src="js/assets.js?v=1"></script>
-<script src="js/touch.js?v=1"></script>
+<script src="js/touch.js?v=2"></script>
 <script src="js/cine.js?v=13"></script>
 <script src="js/music.js?v=4"></script>
-<script src="js/game.js?v=99"></script>
+<script src="js/game.js?v=100"></script>
 </body>
 </html>

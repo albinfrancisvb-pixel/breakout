@@ -8777,7 +8777,12 @@ function drawMaps() {
 }
 
 // ---------------------------------------------------------------- save / load
-const SAVE_KEY = 'breakout-save-v1';
+/* players: everybody who shares this phone or computer picks a name and has a save of their own (kept on this device only) */
+const PLAYERS_KEY = 'breakout-players-v1', MAX_PLAYERS = 6, saveKeyOf = id => 'breakout-save-v1' + (id ? '-' + id : ''); /* player 0 keeps the save from before there were names */
+const who = (() => { try { const d = JSON.parse(localStorage.getItem(PLAYERS_KEY)); if (d && Array.isArray(d.list) && d.list.length) return d; } catch (e) { /* first time */ } return { cur: 0, list: [] }; })();
+if (!who.list.some(p => p.id === who.cur)) who.cur = who.list.length ? who.list[0].id : 0;
+function savePlayers() { try { localStorage.setItem(PLAYERS_KEY, JSON.stringify(who)); } catch (e) { /* storage blocked */ } }
+const SAVE_KEY = saveKeyOf(who.cur);
 function save() { try { if (player) state.wallet[charKey(player)] = state.money; localStorage.setItem(SAVE_KEY, JSON.stringify({ boatLicense: state.boatLicense, pilot: state.pilot, bribe: state.bribe, gang: state.gang, clock: state.clock, vipHit: state.vipHit, vipers: state.vipers, mods: state.mods, cars: state.cars, myCar: state.myCar, wallet: state.wallet, mission: state.mission, owned: state.owned, wear: state.wear, exile: state.exile, suspended: state.suspended, fund: state.fund, cdone: state.cdone, taken: state.taken, sullyBad: state.sullyBad, ricoTaken: state.ricoTaken, verdict: state.verdict, sullyDead: state.sullyDead, rewind: state.rewind, tut: state.tut, tutSeen: state.tutSeen })); } catch (e) { /* storage blocked */ } }
 function load() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); if (!d) return; if (!d.wallet) { const m = d.money || 0; d.wallet = { moose: m, rico: m, reyes: m }; } delete d.money; if (d.tut == null) d.tut = d.mission > 1 ? d.mission : 0; Object.assign(state, d); state.money = state.wallet[charKey(player)] ?? 0; } catch (e) { /* ignore */ } applyAllOutfits(); }
 try { if (localStorage.getItem(SAVE_KEY)) $('btn-continue').classList.remove('hidden'); } catch (e) { /* ignore */ }
@@ -8839,6 +8844,26 @@ function showMenu(id) {
 let menuSel = -1;
 function menuBack() { if (paused) { $('title').classList.add('hidden'); $('title').classList.remove('paused-sub'); $('pause').classList.remove('hidden'); } else showMenu('menu-main'); }
 function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
+function initPlayers() { /* "Who is playing?" on the title screen */
+  const me = who.list.find(p => p.id === who.cur), info = id => { try { const d = JSON.parse(localStorage.getItem(saveKeyOf(id))); return d ? (MISSIONS[d.mission] ? MISSIONS[d.mission].title : 'Story finished') : 'New player'; } catch (e) { return 'New player'; } };
+  $('btn-who').firstChild.textContent = me ? me.name : 'Player 1'; let editing = null;
+  const go = id => { who.cur = id; savePlayers(); try { sessionStorage.setItem('breakout-in', '1'); } catch (e) { /* ignore */ } location.reload(); };
+  const ask = p => { editing = p; $('name-title').textContent = p ? 'Change name' : 'What is your name?'; $('name-in').value = p ? p.name : ''; $('name-no').classList.toggle('hidden', !who.list.length); showMenu('menu-name'); if (!TOUCH.on) $('name-in').focus(); };
+  const list = () => { const box = $('who-list'); box.innerHTML = '';
+    for (const p of who.list) { const r = document.createElement('div'), b = document.createElement('button'), s = document.createElement('small'), x = document.createElement('button'); r.className = 'who-row'; b.textContent = p.name; s.textContent = info(p.id); b.appendChild(s); b.classList.toggle('me', p.id === who.cur); b.onclick = () => go(p.id);
+      x.className = 'who-x'; x.textContent = '\u2715'; x.title = 'Remove ' + p.name; x.onclick = () => { $('del-ask').textContent = 'Remove ' + p.name + '? Their saved progress will be lost.'; $('btn-del-yes').onclick = () => { try { localStorage.removeItem(saveKeyOf(p.id)); } catch (e) { /* ignore */ } who.list = who.list.filter(q => q !== p); if (p.id === who.cur) { if (who.list.length) who.cur = who.list[0].id; else who.cur = 0; savePlayers(); location.reload(); return; } savePlayers(); list(); showMenu('menu-who'); }; showMenu('menu-del'); };
+      r.append(b, x); box.appendChild(r); }
+    $('btn-who-new').classList.toggle('hidden', who.list.length >= MAX_PLAYERS); };
+  const open = () => { list(); showMenu('menu-who'); };
+  const done = () => { const n = $('name-in').value.replace(/\s+/g, ' ').trim().slice(0, 14); if (!n) { $('name-in').focus(); return; }
+    if (editing) { editing.name = n; savePlayers(); if (editing.id === who.cur) $('btn-who').firstChild.textContent = n; open(); return; }
+    if (!who.list.length) { who.list.push({ id: 0, name: n }); go(0); return; }
+    const id = Math.max(...who.list.map(p => p.id)) + 1; who.list.push({ id, name: n }); go(id); };
+  $('btn-who').onclick = () => { if (me) open(); else ask(null); }; $('btn-who-new').onclick = () => ask(null); $('btn-who-name').onclick = () => ask(who.list.find(p => p.id === who.cur));
+  $('name-ok').onclick = done; $('name-no').onclick = open; $('btn-del-no').onclick = open; $('name-in').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); done(); } else if (e.key === 'Escape' && who.list.length) open(); });
+  let inside = false; try { inside = !!sessionStorage.getItem('breakout-in'); } catch (e) { /* ignore */ }
+  if (!who.list.length && !hasSave()) ask(null); else if (who.list.length > 1 && !inside) open(); /* first visit: ask the name; more than one player: ask who it is */
+}
 (function initMenu() {
   try { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); if (d) { $('btn-continue').classList.remove('hidden'); $('save-info').textContent = (MISSIONS[d.mission] ? MISSIONS[d.mission].title : 'Free roam') + '  \u00b7  $' + (d.money || 0); } } catch (e) { /* ignore */ }
   $('btn-new').onclick = () => { if (hasSave()) showMenu('menu-confirm'); else start(false); };
@@ -8847,6 +8872,7 @@ function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) 
   $('btn-free').onclick = () => start(false, true);
   for (const b of document.querySelectorAll('#title [data-panel]')) b.onclick = () => showMenu(b.dataset.panel);
   for (const b of document.querySelectorAll('#title .back')) b.onclick = menuBack;
+  initPlayers();
   // settings
   const bind = (id, key, ev, get, put) => { const el = $(id); put(el, settings[key]); el.addEventListener(ev, () => { settings[key] = get(el); saveSettings(); applySettings(); }); };
   for (const [id, key] of [['set-master', 'master'], ['set-voice', 'voice'], ['set-sfx', 'sfx'], ['set-music', 'music']]) bind(id, key, 'input', el => +el.value, (el, v) => { el.value = v; });
