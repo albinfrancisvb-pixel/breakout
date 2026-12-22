@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Breakout - a crew crime story</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="Breakout: a crew crime story. A free 3D browser game for phone and computer.">
+<meta name="theme-color" content="#0b0d14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Breakout">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css?v=16">
+</head>
+<body>
+<div id="game"></div>
+
+<div id="crosshair" class="hidden"></div>
+
+<div id="topright" class="hidden">
+  <div id="clock">10:00 AM</div>
+  <div id="weapon"><span id="weapon-name">Pistol</span> <span id="ammo">12 / 48</span></div>
+  <div id="money">$0</div>
+  <div id="stars"></div>
+</div>
+
+<div id="mission" class="hidden"></div>
+<div id="phone" class="hidden"><canvas id="phone-cv" width="48" height="48"></canvas><div><b id="phone-name"></b><span id="phone-st"></span></div></div>
+<div id="crew" class="hidden">
+  <div class="cc" data-i="0"><canvas width="48" height="48"></canvas><span class="k">1</span><span class="n">Moose</span><div class="hb"><i></i></div></div>
+  <div class="cc" data-i="1"><canvas width="48" height="48"></canvas><span class="k">2</span><span class="n">Rico</span><div class="hb"><i></i></div></div>
+  <div class="cc" data-i="2"><canvas width="48" height="48"></canvas><span class="k">3</span><span class="n">Reyes</span><div class="hb"><i></i></div></div>
+</div>
+<div id="flyhud" class="hidden"><div class="fh-name" id="fh-name">Trainer</div><div class="fh-row"><div class="fh-box"><b id="fh-spd">0</b><small>km/h</small></div><div class="fh-thr"><i id="fh-thr"></i><small>THR</small></div><div class="fh-box"><b id="fh-alt">0</b><small>m high</small></div><div class="fh-box"><b id="fh-hdg">000°</b><small>heading</small></div></div><div id="fh-warn"></div><div class="fh-keys">W/S throttle · A/D turn · Space nose up · Shift nose down · E out</div></div>
+<div id="vanbox" class="hidden"><div class="lbl">INSIDE THE PRISON VAN</div><canvas id="van-cv" width="480" height="240"></canvas></div>
+<div id="fade"></div>
+<div id="keycard" class="hidden"></div>
+<div id="cinebars"><i></i><i></i><span>Space: skip</span></div>
+<div id="subtitle" class="hidden"></div>
+<div id="fbcard" class="hidden"></div>
+
+<div id="bottomleft" class="hidden">
+  <canvas id="minimap" width="220" height="220"></canvas>
+  <div class="bars">
+    <div class="bar hp"><div id="hp-fill"></div></div>
+    <div class="bar armor"><div id="armor-fill"></div></div>
+    <div class="bar nos hidden" id="nos-bar" title="Nitrous: hold Shift"><div id="nos-fill"></div></div>
+  </div>
+  <div id="area">Downtown</div>
+</div>
+
+<div id="bigmap" class="hidden"><canvas id="bigmap-cv" width="720" height="720"></canvas><div>M to close</div></div>
+
+<div id="prompt" class="hidden"></div>
+<div id="menu-ui" class="hidden"></div>
+<div id="toast"></div>
+<div id="big" class="hidden"></div>
+<div id="floaters"></div>
+
+<div id="help" class="hidden">
+  <b>Crew</b> 1 Moose &middot; 2 Rico &middot; 3 Reyes &middot; Press the same number again for side jobs (the first one for Moose and Rico is the Bank job, done together), and again to skip to the next job (Reyes: police callouts) &middot; F punch / arrest &middot; C in a car: call your crew in; on foot: a driver brings your car (G before you meet the Wardens) &middot; B Reyes calls a patrol car &middot; Y restart side job &middot; Call a crew member to you: 4 Moose, 5 Rico, 6 Reyes (or your number + theirs, twice, e.g. 2121). It rings and you talk on the phone; he then sticks with you for 3 minutes, gets in and out of cars with you and attacks whoever you attack<br>
+  <b>On foot</b> WASD move &middot; Shift run &middot; K crouch &middot; Space jump &middot; Mouse cursor aims &middot; L or left click attack: punch / shoot, hold for auto fire (auto-aims at the nearest threat: cops on foot first, then police cars; red ring) &middot; R reload &middot; Q switch weapon &middot; Wheel zoom<br>
+  <b>Driving</b> E get in / out &middot; W gas &middot; S brake / reverse &middot; A/D steer (from the vehicle's view) &middot; Space handbrake / drift (hold while steering fast) &middot; Shift nitrous (if fitted) &middot; T other control style &middot; Z zoom &middot; <b>X garage</b>: bring any car you own<br>
+  <b>Places</b> E at a door: safehouse (bed saves, wardrobe) &middot; THREADS clothes (C) &middot; DINER food heals (D) &middot; WHEELS cars (W) &middot; GUNS &amp; AMMO (G) &middot; APARTMENTS safehouse (S)<br>
+  <b>Gang</b> after Mission 8, Moose only: G gang mission (G again for another) &middot; H call the Wardens to fight with you (more respect, more Wardens)<br>
+  <b>Boat</b> after Mission 11: Rico takes the boat at the marina pier (south docks) with E, and gets out back at the pier (or at a ship's ladder). Mission 12: stand in a red ring on the cargo ship and press E to open a container &middot; Mission 13: walk up to people and press F to ask about Moose's family, and press 1, 2 or 3 to switch who searches &middot; Mission 14: press 3 to listen as Reyes (a red circle shows the area), press 1 to drive as Moose, ram the van 4 times<br>
+  <b>Mission 16</b> Moose at the hideout: Reyes radios a fake call, Moose grabs Cross, Rico loses the cops and drives to the factory, then get Voss at the steelworks<br>
+  <b>Mission 17</b> Rico at the airport: fly the cargo plane to Port Sable, search as a team and ask on every street (F), find the blue door<br>
+  <b>Mission 18</b> Rico at the airport front: the cops come for Moose and Rico. Run for the yellow trainer and take off with the police behind you<br>
+  <b>Planes</b> friends next to Rico's plane ride along (as Moose: E at a plane with Rico close). E in the air = parachute jump for everyone, Space opens it<br>
+  <b>Sully</b> (after Mission 18) at the Harbor Office on Harbor Row in Port Sable: press E for contracts. Hot Parcel, Debt Run, Harbor Race, Hangar Clearout, Armored Convoy. They fill Reyes's $50,000 badge fund<br>
+  <b>Mission 19</b> Rico at the Port Sable airstrip, once the fund is full: drop the money over the city park, then Reyes buys his badge back<br>
+  <b>Mission 20</b> Moose at Sully's harbor office in Port Sable: Sully's boat takes you home, his favor is a chase through the alleys, and nothing is what it seems<br>
+  <b>Mission 21</b> Rico at Lena and Maya's apartment, at night: hold the door against Sully's men, then drive the girls to the old hideout with Sully's cars on your tail<br>
+  <b>Mission 22</b> Reyes outside the old hideout: get Tate's proof from the hospital and race it to the courthouse before the verdict<br>
+  <b>Mission 23</b> Reyes outside the old hideout: run for Blackrock at dawn, then take out Sully's men that night<br>
+  <b>Mission 24</b> Moose outside the old hideout: drive to Lena and Maya, then rewind to Blackrock. Yard fight, Reyes takes down Tank and Cross, the riot, police disguises, and a low escape flight<br>
+  <b>Flying</b> Rico, after Mission 15: E at a plane at the airport &middot; W/S throttle &middot; A/D turn &middot; Space nose up &middot; Shift nose down &middot; E out when stopped<br>
+  <b>Other</b> The clock (top right) runs a full day in 24 minutes: shadows by day, lights at night &middot; M map (click it to set a waypoint: purple GPS line; switch away while driving and he drives there himself) &middot; V sound on/off &middot; H hide help (I after Mission 8, when H calls the Wardens) &middot; Esc pause menu
+</div>
+
+<div id="title">
+  <p id="music-hint" class="hidden">&#9834; Click anywhere for music</p>
+  <div class="menu-side">
+    <h1>BREAK<span>OUT</span></h1>
+    <p class="sub">a crew crime story</p>
+    <div id="menu-main" class="menu-list">
+      <button id="btn-continue" class="hidden">Continue<small id="save-info"></small></button>
+      <button id="btn-new">New Game<small>Start the story from mission 1</small></button>
+      <button id="btn-free">Free Roam<small>Skip the story, all three crew unlocked</small></button>
+      <button data-panel="menu-controls">Controls</button>
+      <button data-panel="menu-settings">Settings</button>
+      <button data-panel="menu-credits">Credits</button>
+    </div>
+    <div id="menu-confirm" class="menu-list hidden">
+      <p class="ask">Start a new game? Your saved progress will be lost.</p>
+      <button id="btn-new-yes">Yes, start over</button>
+      <button class="back">No, go back</button>
+    </div>
+    <div id="menu-controls" class="menu-panel hidden">
+      <h2>Controls</h2>
+      <table class="for-touch">
+        <tr><th>Move</th><td>Put your left thumb anywhere on the left side and push. A little: walk. All the way: run</td></tr>
+        <tr><th>Drive</th><td>Push the joystick the way you want to go. USE gets you in, GET OUT gets you out, DRIFT slides, NITRO if your car has it. For gas and brake buttons: Settings, Car steering, Classic</td></tr>
+        <tr><th>Fight</th><td>Hold HIT or SHOOT: it aims at the nearest enemy by itself. WEAPON switches, RELOAD reloads, ACTION or ARREST (F) works on people close by</td></tr>
+        <tr><th>Yellow light</th><td>When the game says "Press E" or another letter, that button lights up. The letter is on it</td></tr>
+        <tr><th>Crew</th><td>Tap a picture at the top to play as him. Tap your own picture for a side job, again to skip to the next one. Hold a picture to call him to you</td></tr>
+        <tr><th>Map</th><td>Tap the round map, then tap a spot to set a waypoint</td></tr>
+        <tr><th>Fly</th><td>POWER + and POWER -. Joystick left and right turns, up climbs, down dives</td></tr>
+        <tr><th>More</th><td>The three dots: call the crew, bring your car, garage, gang, radio, restart a side job</td></tr>
+      </table>
+      <table class="for-keys">
+        <tr><th>Crew</th><td>1 Moose &middot; 2 Rico &middot; 3 Reyes &middot; press the same number again for a side job, and again to skip to the next one (Reyes: police callouts)</td></tr>
+        <tr><th>On foot</th><td>WASD move &middot; Shift run &middot; K crouch &middot; Space jump &middot; L or left click attack: punch / shoot (auto-aims at the nearest enemy) &middot; R reload &middot; Q switch weapon &middot; F hit / arrest</td></tr>
+        <tr><th>Driving</th><td>E get in / out &middot; W gas &middot; S brake / reverse &middot; A/D steer &middot; Space handbrake / drift &middot; T other control style &middot; Z zoom &middot; X garage (bring any car you own)</td></tr>
+        <tr><th>Crew car</th><td>G call nearby crew into your car &middot; click to make a passenger shoot</td></tr>
+        <tr><th>Reyes</th><td>B call a patrol car, then M and click the map to be driven there &middot; F next to Moose or Rico: fake arrest, then get in a police car to clear their stars</td></tr>
+        <tr><th>Side jobs</th><td>Press the character's number again to start one, again to skip &middot; Y restart the side job</td></tr>
+        <tr><th>Other</th><td>In a car: N next radio station, U next song, O radio off/on &middot; M map, click to set a waypoint &middot; V sound on/off &middot; H help &middot; Esc pause menu</td></tr>
+      </table>
+      <button class="back">Back</button>
+    </div>
+    <div id="menu-settings" class="menu-panel hidden">
+      <h2>Settings</h2>
+      <label>Master volume <input type="range" id="set-master" min="0" max="100"></label>
+      <label>Voices <input type="range" id="set-voice" min="0" max="100"></label>
+      <label>Sound effects <input type="range" id="set-sfx" min="0" max="100"></label>
+      <label>Music and radio <input type="range" id="set-music" min="0" max="100"></label>
+      <label class="row">Car steering
+        <select id="set-drive"><option value="classic">Classic (gas, brake, and steer from the car)</option><option value="screen">Screen (press the way to go)</option></select></label>
+      <label class="row"><input type="checkbox" id="set-subs"> Show subtitles</label>
+      <label class="row"><input type="checkbox" id="set-help"> Show controls help at start</label>
+      <button class="back">Back</button>
+    </div>
+    <div id="menu-credits" class="menu-panel hidden">
+      <h2>Credits</h2>
+      <p>Game design and story: albin</p>
+      <p>Characters, cars and city: low-poly models made for this game, rendered into 8-direction sprites.</p>
+      <p>Voices: Kokoro-82M text-to-speech (Apache 2.0), the same voices as Lupin the Uncatchable.</p>
+      <p>Music and radio: original songs written for this game, played with the FluidR3 GM instruments by Frank Wen (MIT).</p>
+      <p>Sound effects: synthesized in the browser. Engine: three.js (MIT).</p>
+      <button class="back">Back</button>
+    </div>
+  </div>
+  <div class="menu-crew">
+    <div class="mc"><canvas width="128" height="128" data-set="moose"></canvas><b>Moose</b><span>The muscle</span></div>
+    <div class="mc"><canvas width="128" height="128" data-set="rico"></canvas><b>Rico</b><span>The driver</span></div>
+    <div class="mc"><canvas width="128" height="128" data-set="reyes"></canvas><b>Officer Reyes</b><span>The inside man</span></div>
+  </div>
+  <p class="menu-foot">Press Esc in game to pause</p>
+</div>
+
+<div id="pause" class="hidden">
+  <div class="pause-card">
+    <h2>PAUSED</h2>
+    <div class="menu-list">
+      <button id="btn-resume">Resume</button>
+      <button id="btn-restart-job" class="hidden">Restart side job</button>
+      <button id="btn-replay" class="hidden">Replay a mission</button>
+      <button id="btn-tour" class="hidden">Tutorials</button>
+      <button id="btn-end-replay" class="hidden">End replay</button>
+      <button id="btn-quit-mission" class="hidden">Quit mission</button>
+      <button id="btn-p-controls">Controls</button>
+      <button id="btn-p-settings">Settings</button>
+      <button id="btn-quit">Quit to menu</button>
+    </div>
+  </div>
+</div>
+
+<script src="lib/three.min.js"></script>
+<script src="js/assets.js?v=1"></script>
+<script src="js/touch.js?v=1"></script>
+<script src="js/cine.js?v=13"></script>
+<script src="js/music.js?v=4"></script>
+<script src="js/game.js?v=99"></script>
+</body>
+</html>
